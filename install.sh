@@ -37,6 +37,20 @@ rm -rf "${dest:?}/$NAME"
 ditto --noqtn "$app" "$dest/$NAME"
 xattr -dr com.apple.quarantine "$dest/$NAME" 2>/dev/null || true
 
+# Claude Code keeps its own login, apart from the desktop app's, and 클로드 체크 reads usage through it.
+# Someone who only uses the desktop app has none yet, so it is set up once here, in this same terminal.
+claude_bin="$(ls -t "$HOME/Library/Application Support/Claude/claude-code"/*/*/claude.app/Contents/MacOS/claude 2>/dev/null | head -1 || true)"
+[ -x "$claude_bin" ] || claude_bin="$(command -v claude || true)"
+if [ -z "$claude_bin" ]; then
+    say "Claude 앱을 열고 Code 탭을 한 번 눌러 준 뒤, 이 한 줄을 다시 실행해 주세요. (Claude Code 준비가 필요합니다)"
+elif ! "$claude_bin" auth status --json 2>/dev/null | grep -Eq '"loggedIn"[[:space:]]*:[[:space:]]*true'; then
+    say "Claude Code 로그인이 한 번 필요합니다."
+    echo "브라우저가 열리면 Claude 데스크톱 앱과 같은 계정으로 로그인하고 '승인'을 눌러 주세요."
+    "$claude_bin" auth login --claudeai < /dev/tty || say "로그인을 마치지 못했습니다. 클로드 체크의 'Claude Code 로그인' 버튼으로 다시 할 수 있습니다."
+else
+    echo "Claude Code 로그인 확인됨."
+fi
+
 open "$dest/$NAME"
 say "설치 완료! 클로드 체크가 열렸습니다."
 echo "다음에 다시 설치하거나 업데이트할 때도 같은 한 줄을 실행하면 됩니다."
